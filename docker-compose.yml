@@ -1,0 +1,35 @@
+services:
+  inference-server:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - model-data:/app/models
+    environment:
+      - LOG_LEVEL=INFO
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "edge-inference", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  model-registry:
+    build: .
+    command: ["models", "list", "--registry", "/app/models"]
+    volumes:
+      - model-data:/app/models
+    profiles:
+      - tools
+
+  health-monitor:
+    build: .
+    command: ["health"]
+    depends_on:
+      - inference-server
+    restart: "no"
+    profiles:
+      - tools
+
+volumes:
+  model-data:
